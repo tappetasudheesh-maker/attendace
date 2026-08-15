@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Employees - MSSquare Technologies</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="panel-body">
+
+<div class="panel-layout">
+    <aside class="panel-sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">
+                <img src="{{ url_for('static', filename='css/images/logo.png') }}" alt="Logo">
+            </div>
+            <div>
+                <h2>MSSquare</h2>
+                <p>Technologies</p>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin/dashboard">Dashboard</a>
+            <a href="/admin/employees" class="active">Employees</a>
+            <a href="/admin/admins">Admins</a>
+            <a href="/admin/reports">Reports</a>
+            <a href="/admin/holidays">Holidays</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="panel-main">
+        <div class="panel-topbar">
+            <div>
+                <h1>Manage Employees</h1>
+                <p>Create, search and manage employee records</p>
+            </div>
+        </div>
+
+        <section class="glass-card">
+            <h3>Create Employee</h3>
+            <form method="POST" action="/admin/add_employee" class="modern-form-grid">
+                <input type="text" name="employee_id" placeholder="Employee ID" required>
+                <input type="text" name="name" placeholder="Employee Name" required>
+                <input type="text" name="password" placeholder="Password" required>
+                <select name="department" required>
+                    <option value="" disabled selected>Select Department</option>
+                    <option value="IT">IT</option>
+                    <option value="HR">HR</option>
+                    <option value="Sales">Sales</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Operations">Operations</option>
+                </select>
+                <button class="primary-btn" type="submit">Create Employee</button>
+            </form>
+        </section>
+
+        <section class="glass-card">
+            <h3>Search Employee</h3>
+            <form method="GET" action="/admin/employees" class="search-row">
+                <input type="text" name="search" placeholder="Search by name or employee ID" value="{{ search }}">
+                <button class="primary-btn" type="submit">Search</button>
+            </form>
+        </section>
+
+        <section class="glass-card table-card">
+            <h3>Employee List</h3>
+            <div class="table-wrap">
+                <table class="modern-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Employee ID</th>
+                            <th>Name</th>
+                            <th>Password</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in employees %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ emp.employee_id }}</td>
+                            <td>{{ emp.name }}</td>
+                            <td>{{ emp.password }}</td>
+                            <td>{{ emp.department }}</td>
+                            <td>
+                                {% if emp.status == 'active' %}
+                                    <span class="status-pill success">Active</span>
+                                {% else %}
+                                    <span class="status-pill danger">Resigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="table-btn" onclick="resetPassword('{{ emp.id }}', '{{ emp.name }}')" style="background-color: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-right: 5px;">Reset Pwd</button>
+                                <a class="table-btn danger-btn" href="/admin/delete_employee/{{ emp.id }}">Delete</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="panel-footer">
+            © 2026 MSSquare Technologies • Employee Attendance Management System
+        </footer>
+    </main>
+</div>
+
+<script>
+function resetPassword(empId, empName) {
+    const newPassword = prompt("Enter new password for " + empName + ":");
+    if (newPassword && newPassword.trim() !== "") {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/admin/reset_password/' + empId;
+        
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'new_password';
+        input.value = newPassword;
+        
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+</body>
+</html>

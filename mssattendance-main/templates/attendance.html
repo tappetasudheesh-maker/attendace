@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance - MSSquare Technologies</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="home-page">
+
+<header class="site-header">
+    <div class="logo-wrap">
+        <div class="logo-badge">
+            <img src="{{ url_for('static', filename='css/images/logo.png') }}" alt="Logo">
+        </div>
+        <div>
+            <h2>MSSquare Technologies</h2>
+            <p>Employee Attendance System</p>
+        </div>
+    </div>
+
+    <nav class="site-nav">
+        <a href="/employee/home">Home</a>
+        <a href="/employee/attendance" class="active-link">Attendance</a>
+        <a href="/employee/profile">My Profile</a>
+        <a href="/employee/contact">Contact</a>
+        <a href="/logout">Logout</a>
+    </nav>
+</header>
+
+<div class="home-content">
+
+    <!-- TOP 4 BOXES -->
+    <section class="attendance-top-section">
+        <div class="attendance-top-grid">
+
+            <div class="attendance-dark-box">
+                <span>Morning Status</span>
+                <h3 id="morning-status">
+                    {% if record and record.morning == 1 %}
+                        Marked
+                    {% else %}
+                        Not Marked
+                    {% endif %}
+                </h3>
+            </div>
+
+            <div class="attendance-dark-box">
+                <span>Afternoon Status</span>
+                <h3 id="afternoon-status">
+                    {% if record and record.afternoon == 1 %}
+                        Marked
+                    {% else %}
+                        Not Marked
+                    {% endif %}
+                </h3>
+            </div>
+
+            <div class="attendance-dark-box">
+                <span>Final Status</span>
+                <h3 id="final-status">
+                    {% if record %}
+                        {{ record.status }}
+                    {% else %}
+                        Pending
+                    {% endif %}
+                </h3>
+            </div>
+
+            <div class="attendance-dark-box">
+                <span>Live Time</span>
+                <h3 id="clock">--:--:--</h3>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- FULL MAIN SECTION -->
+        {% if holiday %}
+        <div class="glass-card holiday-alert" style="border: 2px solid #3b82f6; border-radius: 8px; padding: 20px; text-align: center; margin-bottom: 30px; background: rgba(59, 130, 246, 0.1);">
+            <h2 style="color: #3b82f6; margin-bottom: 10px;">🎉 Today is a Holiday: {{ holiday.description }}</h2>
+            <p>The system has automatically marked you as present. You do not need to mark attendance today.</p>
+        </div>
+        {% endif %}
+
+        <span class="hero-tag">Attendance Portal</span>
+        <h1>Mark Your Attendance</h1>
+        <p>
+            Mark your morning and afternoon attendance based on company timing rules.
+            Real-time status is shown below.
+        </p>
+
+        <div class="attendance-buttons-row">
+            <button 
+                class="primary-btn attendance-full-btn" 
+                onclick="markAttendance('morning')"
+                id="btn-morning"
+                {% if holiday %}disabled style="opacity: 0.5; cursor: not-allowed;" title="Disabled on holidays"{% endif %}
+            >Mark Morning Attendance</button>
+            
+            <button 
+                class="secondary-btn attendance-full-btn" 
+                onclick="markAttendance('afternoon')"
+                id="btn-afternoon"
+                {% if holiday %}disabled style="opacity: 0.5; cursor: not-allowed;" title="Disabled on holidays"{% endif %}
+            >Mark Afternoon Attendance</button>
+            
+            <a href="/logout?record=1" class="logout-attendance-btn">Logout</a>
+        </div>
+
+        <div id="attendance-msg" class="attendance-full-message" style="display: none;"></div>
+        
+        {% if msg %}
+        <div class="attendance-full-message" id="server-msg">
+            {{ msg }}
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- RULES -->
+    <section class="attendance-rules-landscape">
+        <div class="rules-header">
+            <h3>Attendance Rules</h3>
+            <p>If both marked = <b>Present</b>. If one marked = <b>Half Day</b>. If none marked = <b>Absent</b>.</p>
+        </div>
+
+        <div class="rules-grid">
+            <div class="rule-item">
+                <span>Office Time</span>
+                <h4>10:00 AM - 6:00 PM</h4>
+            </div>
+
+            <div class="rule-item">
+                <span>Break Time</span>
+                <h4>1:00 PM - 2:00 PM</h4>
+            </div>
+
+            <div class="rule-item">
+                <span>Morning Deadline</span>
+                <h4>Before 10:10 AM</h4>
+            </div>
+
+            <div class="rule-item">
+                <span>Afternoon Deadline</span>
+                <h4>Before 2:10 PM</h4>
+            </div>
+
+            <div class="rule-item">
+                <span>If Both Marked</span>
+                <h4>Present</h4>
+            </div>
+
+            <div class="rule-item">
+                <span>If One Marked</span>
+                <h4>Half Day</h4>
+            </div>
+
+            <div class="rule-item">
+                <span>If None Marked</span>
+                <h4>Absent</h4>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<footer class="site-footer">
+    © 2026 MSSquare Technologies • Employee Attendance Management System
+</footer>
+<script>
+function updateClock() {
+    const clockEl = document.getElementById("clock");
+    if (clockEl) {
+        const now = new Date();
+        clockEl.innerHTML = now.toLocaleTimeString();
+    }
+}
+
+function updateStatusUI() {
+    fetch('/api/attendance_status')
+        .then(response => {
+            if (!response.ok) throw new Error('Network error');
+            return response.json();
+        })
+        .then(data => {
+            if (data.error) return;
+            
+            const mStat = document.getElementById('morning-status');
+            const aStat = document.getElementById('afternoon-status');
+            const fStat = document.getElementById('final-status');
+            
+            if (mStat) mStat.innerText = data.morning === 1 ? 'Marked' : 'Not Marked';
+            if (aStat) aStat.innerText = data.afternoon === 1 ? 'Marked' : 'Not Marked';
+            if (fStat) fStat.innerText = data.status;
+            
+            // Subtle button updates
+            const bM = document.getElementById('btn-morning');
+            const bA = document.getElementById('btn-afternoon');
+            
+            if (data.status === "Holiday (Sunday)") {
+                if (bM) {
+                    bM.innerText = 'Sunday Holiday';
+                    bM.classList.add('btn-disabled-style');
+                    bM.style.pointerEvents = 'none';
+                }
+                if (bA) {
+                    bA.innerText = 'Sunday Holiday';
+                    bA.classList.add('btn-disabled-style');
+                    bA.style.pointerEvents = 'none';
+                }
+                return;
+            }
+
+            if (bM) {
+                if (data.morning === 1) {
+                    bM.innerText = 'Morning Marked';
+                    bM.classList.add('btn-disabled-style');
+                    bM.style.pointerEvents = 'none';
+                } else {
+                    bM.innerText = 'Mark Morning Attendance';
+                    bM.classList.remove('btn-disabled-style');
+                    bM.style.pointerEvents = 'auto';
+                }
+            }
+            if (bA) {
+                if (data.afternoon === 1) {
+                    bA.innerText = 'Afternoon Marked';
+                    bA.classList.add('btn-disabled-style');
+                    bA.style.pointerEvents = 'none';
+                } else {
+                    bA.innerText = 'Mark Afternoon Attendance';
+                    bA.classList.remove('btn-disabled-style');
+                    bA.style.pointerEvents = 'auto';
+                }
+            }
+        })
+        .catch(err => console.warn('Polling error:', err));
+}
+
+function markAttendance(period) {
+    const msgDiv = document.getElementById('attendance-msg');
+    const serverMsg = document.getElementById('server-msg');
+    const btn = period === 'morning' ? document.getElementById('btn-morning') : document.getElementById('btn-afternoon');
+    
+    if (serverMsg) serverMsg.style.display = 'none';
+    if (msgDiv) {
+        msgDiv.innerText = 'Acquiring location...';
+        msgDiv.style.display = 'block';
+        msgDiv.style.background = '#eff6ff'; // Light blue info
+    }
+
+    const originalText = btn ? btn.innerText : '';
+    if (btn) {
+        btn.innerText = 'Locating...';
+        btn.style.pointerEvents = 'none';
+    }
+
+    if (!navigator.geolocation) {
+        if (msgDiv) {
+            msgDiv.innerText = 'Geolocation is not supported by your browser.';
+            msgDiv.style.background = '#fee2e2';
+            msgDiv.style.color = '#991b1b';
+        }
+        if (btn) {
+            btn.innerText = originalText;
+            btn.style.pointerEvents = 'auto';
+        }
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            sendAttendanceRequest(period, lat, lng, btn, originalText, msgDiv);
+        },
+        (error) => {
+            console.error('Geolocation error:', error);
+            let errorMsg = 'Unable to retrieve your location.';
+            if (error.code === error.PERMISSION_DENIED) {
+                errorMsg = 'Location permission denied. Please enable location to mark attendance.';
+            } else if (error.code === error.POSITION_UNAVAILABLE) {
+                errorMsg = 'Location information is unavailable.';
+            } else if (error.code === error.TIMEOUT) {
+                errorMsg = 'Location request timed out.';
+            }
+
+            if (msgDiv) {
+                msgDiv.innerText = errorMsg;
+                msgDiv.style.background = '#fee2e2';
+                msgDiv.style.color = '#991b1b';
+            }
+            if (btn) {
+                btn.innerText = originalText;
+                btn.style.pointerEvents = 'auto';
+            }
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        }
+    );
+}
+
+function sendAttendanceRequest(period, lat, lng, btn, originalText, msgDiv) {
+    if (msgDiv) {
+        msgDiv.innerText = 'Communicating with server...';
+        msgDiv.style.background = '#eff6ff';
+        msgDiv.style.color = '#1e40af';
+    }
+
+    const formData = new FormData();
+    formData.append('period', period);
+    formData.append('lat', lat);
+    formData.append('lng', lng);
+
+    fetch('/employee/mark_attendance', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
+    .then(async response => {
+        const isJson = response.headers.get('content-type')?.includes('application/json');
+        const data = isJson ? await response.json() : null;
+
+        if (!response.ok) {
+            // Include data if available, otherwise fallback to status
+            if (data) return data;
+            throw new Error('Server Error: ' + response.status);
+        }
+        return data;
+    })
+    .then(data => {
+        if (!data) throw new Error('Empty response from server');
+
+        if (msgDiv) {
+            msgDiv.innerText = data.message;
+            msgDiv.style.display = 'block';
+            
+            if (data.status === 'Success') {
+                msgDiv.style.background = '#dcfce7'; // Green success
+                msgDiv.style.color = '#166534';
+            } else if (data.status === 'OutOfRange') {
+                msgDiv.style.background = '#fef3c7'; // Amber warning
+                msgDiv.style.color = '#92400e';
+                if (data.map_url) {
+                    setTimeout(() => {
+                        if (confirm('You are out of range. Open office location in Google Maps?')) {
+                            window.open(data.map_url, '_blank');
+                        }
+                    }, 1000);
+                }
+            } else {
+                msgDiv.style.background = '#fee2e2'; // Red error
+                msgDiv.style.color = '#991b1b';
+                // Show alert for logic-based errors (e.g. deadline pass, already marked)
+                if (data.message && (data.message.includes('already') || data.message.includes('deadline') || data.message.includes('after'))) {
+                     alert(data.message);
+                }
+            }
+        }
+
+        if (btn) {
+            btn.innerText = originalText;
+            btn.style.pointerEvents = 'auto';
+        }
+        updateStatusUI();
+    })
+    .catch(err => {
+        console.error('API Error:', err);
+        if (msgDiv) {
+            msgDiv.innerText = err.message || 'Network error or server down.';
+            msgDiv.style.display = 'block';
+            msgDiv.style.background = '#fee2e2';
+            msgDiv.style.color = '#991b1b';
+        }
+        if (btn) {
+            btn.innerText = originalText;
+            btn.style.pointerEvents = 'auto';
+        }
+    });
+}
+
+// Custom style for marked buttons
+const style = document.createElement('style');
+style.innerHTML = `
+    .btn-disabled-style {
+        opacity: 0.6;
+        cursor: default;
+    }
+    .attendance-full-message {
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 12px;
+        font-weight: 500;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+`;
+document.head.appendChild(style);
+
+setInterval(updateClock, 1000);
+setInterval(updateStatusUI, 5000); // Faster polling for better "live" feel
+updateClock();
+updateStatusUI();
+</script>
+
+</body>
+</html>
